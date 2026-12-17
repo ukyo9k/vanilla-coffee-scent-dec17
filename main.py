@@ -14,9 +14,47 @@ Scent: vanilla cream folded into roast coffee, cocoa-caramel underneath, orange 
 Room scent only: never apply to skin or drink. Keep from children and pets; never leave unattended."""
 
 
+# Ingredient balance: cracked whole beans (not ground) release roast slowly
+# without bitterness; vanilla pod + brown sugar supply the creamy sweetness;
+# cocoa deepens the base, orange zest lifts the top, and the tiny salt pinch
+# rounds the roast so the sweetness never turns cloying.
+REQUIRED_ELEMENTS = (
+    "500 ml water",        # quantified base
+    "3 tbsp",              # coffee quantity with unit
+    "1 vanilla pod",       # vanilla quantity
+    "35 minutes",          # timed simmer step
+    "Room scent only",     # safety / room-only note
+    "never apply to skin",
+)
+
+
+def validate(recipe: str) -> list[str]:
+    """Return problems with the recipe text (empty list means valid)."""
+    problems = []
+    if not (1 <= len(recipe) <= 800) or not recipe.strip():
+        problems.append(f"length {len(recipe)} outside 1-800 characters")
+    for element in REQUIRED_ELEMENTS:
+        if element not in recipe:
+            problems.append(f"missing required element: {element!r}")
+    # Exact-output hygiene: the gate reads the file as-is, so forbid any
+    # leading/trailing whitespace, trailing newline, CR, or blank lines
+    # that would silently inflate the character count.
+    if recipe != recipe.strip():
+        problems.append("leading or trailing whitespace/newline")
+    if "\r" in recipe:
+        problems.append("carriage return (use LF only)")
+    if "\n\n" in recipe:
+        problems.append("blank line")
+    if any(line != line.rstrip() for line in recipe.split("\n")):
+        problems.append("trailing whitespace on a line")
+    return problems
+
+
 def main() -> int:
-    if not (1 <= len(RECIPE) <= 800) or not RECIPE.strip():
-        print(f"Invalid recipe length: {len(RECIPE)} characters", file=sys.stderr)
+    problems = validate(RECIPE)
+    if problems:
+        for problem in problems:
+            print(f"Invalid recipe: {problem}", file=sys.stderr)
         return 1
 
     output_dir = "/output"
